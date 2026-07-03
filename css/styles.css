@@ -10,6 +10,7 @@
   --text-sec:  #B4B2AA;
   --bg:        #0B0C0F;
   --green:     #3FC07A;   /* éxito / estado activo; combina con el dorado */
+  --red:       #E05B5B;   /* alarma armada */
   --radius:    16px;
   --font-ui:   'Plus Jakarta Sans', sans-serif;
   --font-brand:'Playfair Display', serif;
@@ -328,6 +329,24 @@ body::before {
   0%   { box-shadow: 0 0 0 1px rgba(63, 192, 122, 0.30), 0 0 0 0    rgba(63, 192, 122, 0.40); }
   60%  { box-shadow: 0 0 0 1px rgba(63, 192, 122, 0.22), 0 0 0 12px rgba(63, 192, 122, 0.00); }
   100% { box-shadow: 0 0 0 1px rgba(63, 192, 122, 0.22), 0 4px 32px rgba(63, 192, 122, 0.16); }
+}
+
+/* Alarma armada (persistente, rojo). */
+.action-btn.btn-armada {
+  background: rgba(224, 91, 91, 0.10);
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px rgba(224, 91, 91, 0.22), 0 4px 32px rgba(224, 91, 91, 0.16);
+  animation: btn-armada-pulse 0.5s ease;
+}
+
+.action-btn.btn-armada .action-title {
+  color: var(--red);
+}
+
+@keyframes btn-armada-pulse {
+  0%   { box-shadow: 0 0 0 1px rgba(224, 91, 91, 0.30), 0 0 0 0    rgba(224, 91, 91, 0.40); }
+  60%  { box-shadow: 0 0 0 1px rgba(224, 91, 91, 0.22), 0 0 0 12px rgba(224, 91, 91, 0.00); }
+  100% { box-shadow: 0 0 0 1px rgba(224, 91, 91, 0.22), 0 4px 32px rgba(224, 91, 91, 0.16); }
 }
 
 /* Icon chip */

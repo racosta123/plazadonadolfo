@@ -351,7 +351,8 @@ class AlarmButton extends HoldButton {
   // Refleja el estado recibido del servidor (lo invoca el onSnapshot).
   render(activa) {
     this.activa = activa;
-    this.el.classList.toggle('btn-success', activa);   // verde persistente
+    this.el.classList.toggle('btn-success', activa);   // verde persistente (desarmada)
+    this.el.classList.toggle('btn-armada', !activa);   // rojo persistente (armada)
     this.el.setAttribute('aria-pressed', String(activa));
   }
 
