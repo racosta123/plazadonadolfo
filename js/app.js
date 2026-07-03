@@ -217,6 +217,7 @@ onAuthStateChanged(auth, async (user) => {
       // Red/offline tras agotar los reintentos: NO cierro sesión. La dejo viva para
       // que, al recuperar señal, el usuario entre sin volver a escribir credenciales.
       setLoginError('Sin conexión estable. Revisa tu internet e intenta de nuevo.');
+      showScreen('screen-login');
     }
   }
 });
@@ -339,7 +340,8 @@ class DoorButton extends HoldButton {
 // Alarma: interruptor (toggle) con estado COMPARTIDO en Firestore (estado/alarma).
 // El servidor es la fuente de verdad: _onComplete escribe el nuevo estado y el
 // onSnapshot (más abajo) pinta/despinta el verde en todos los dispositivos.
-// Sigue sin llamar al Worker (no hay Shelly físico de alarma todavía).
+// Antes de escribir en Firestore, dispara el relé vía Worker; solo si confirma
+// (ok:true) se guarda el nuevo estado, para que la UI nunca quede desincronizada.
 class AlarmButton extends HoldButton {
   constructor(el) {
     super(el);
@@ -353,24 +355,32 @@ class AlarmButton extends HoldButton {
     this.el.setAttribute('aria-pressed', String(activa));
   }
 
-  // Al completar el hold de 3 s: invierte el estado y lo escribe en Firestore.
+  // Al completar el hold: invierte el estado, confirma con el Worker (relé real)
+  // y solo entonces lo escribe en Firestore.
   // No pintamos aquí: lo pinta el onSnapshot (con latency-compensation se ve al instante).
   async _onComplete() {
     const nuevo = !this.activa;
     try {
-      await setDoc(doc(db, 'estado', 'alarma'), {
-        activa: nuevo,
-        actualizadoPor: auth.currentUser.uid,
-        actualizadoEn: serverTimestamp()
+      const res  = await fetch(WORKER_URL, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ target: 'alarma', turn: nuevo ? 'on' : 'off' }),
       });
-      mostrarToast(nuevo ? 'Alarma activada' : 'Alarma desactivada');
-    } catch (err) {
-      mostrarToast('No se pudo cambiar la alarma: ' + (err.code || err.message));
-    }
+      const data = await res.json().catch(() => ({}));
 
-    // TODO (cuando exista el Shelly de la alarma): disparar el relé vía Worker.
-    // await fetch(WORKER_URL, { method:'POST', headers:{'Content-Type':'application/json'},
-    //   body: JSON.stringify({ target:'alarma', estado: nuevo ? 'on' : 'off' }) });
+      if (data.ok === true) {
+        await setDoc(doc(db, 'estado', 'alarma'), {
+          activa: nuevo,
+          actualizadoPor: auth.currentUser.uid,
+          actualizadoEn: serverTimestamp()
+        });
+        mostrarToast(nuevo ? 'Alarma armada' : 'Alarma desarmada');
+      } else {
+        mostrarToast('No se pudo cambiar la alarma, intenta de nuevo');
+      }
+    } catch (err) {
+      mostrarToast('No se pudo cambiar la alarma, intenta de nuevo');
+    }
   }
 }
 
