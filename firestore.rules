@@ -19,6 +19,10 @@ service cloud.firestore {
       return isMaster() || isAdmin()
           || (meExiste() && miDoc().get('permisoAlarma', false) == true);
     }
+    function puedeArmarAlarmaPb() {
+      return isMaster() || isAdmin()
+          || (meExiste() && miDoc().get('permisoAlarmaPb', false) == true);
+    }
 
     match /usuarios/{uid} {
       allow read: if signedIn() && (
@@ -70,6 +74,15 @@ service cloud.firestore {
         && request.resource.data.actualizadoPor == request.auth.uid;
 
       // El doc de estado no se borra nunca.
+      allow delete: if false;
+    }
+
+    match /estado/alarma_pb {
+      allow read: if puedeArmarAlarmaPb();
+      allow create, update: if puedeArmarAlarmaPb()
+        && request.resource.data.keys().hasOnly(['activa','actualizadoPor','actualizadoEn'])
+        && request.resource.data.activa is bool
+        && request.resource.data.actualizadoPor == request.auth.uid;
       allow delete: if false;
     }
   }
