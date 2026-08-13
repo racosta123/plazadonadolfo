@@ -343,8 +343,10 @@ class DoorButton extends HoldButton {
 // Antes de escribir en Firestore, dispara el relé vía Worker; solo si confirma
 // (ok:true) se guarda el nuevo estado, para que la UI nunca quede desincronizada.
 class AlarmButton extends HoldButton {
-  constructor(el) {
+  constructor(el, target = 'alarma', docId = 'alarma') {
     super(el);
+    this.target = target;  // acción que se envía al Worker
+    this.docId  = docId;   // id del doc de estado en Firestore (estado/<docId>)
     this.activa = false;   // último estado conocido del servidor
   }
 
@@ -365,12 +367,12 @@ class AlarmButton extends HoldButton {
       const res  = await fetch(WORKER_URL, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ target: 'alarma', turn: nuevo ? 'on' : 'off' }),
+        body:    JSON.stringify({ target: this.target, turn: nuevo ? 'on' : 'off' }),
       });
       const data = await res.json().catch(() => ({}));
 
       if (data.ok === true) {
-        await setDoc(doc(db, 'estado', 'alarma'), {
+        await setDoc(doc(db, 'estado', this.docId), {
           activa: nuevo,
           actualizadoPor: auth.currentUser.uid,
           actualizadoEn: serverTimestamp()
