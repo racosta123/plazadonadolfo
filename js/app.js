@@ -66,6 +66,7 @@ const btnMisAlumnos = document.getElementById('btn-misalumnos');
 const btnPuerta     = document.getElementById('btn-puerta');
 const rowPorton     = document.getElementById('btn-porton');
 const rowAlarma     = document.getElementById('btn-alarma');
+const rowAlarmaPb   = document.getElementById('btn-alarma-pb');
 
 function setLoginError(msg) { loginError.textContent = msg || ''; }
 
@@ -137,6 +138,10 @@ function applyRole(user) {
   rowAlarma.hidden = !puedeAlarma;
   if (puedeAlarma) startAlarmaListener();
   else { stopAlarmaListener(); alarmaBtn.render(false); }
+  const puedeAlarmaPb = esMA || user.permisoAlarmaPb === true;
+  rowAlarmaPb.hidden = !puedeAlarmaPb;
+  if (puedeAlarmaPb) startAlarmaPbListener();
+  else { stopAlarmaPbListener(); alarmaPbBtn.render(false); }
   // Accesos a paneles de gestión.
   btnAdmin.hidden      = !esMA;
   btnMisAlumnos.hidden = !(user.rol === 'locatario');
@@ -153,6 +158,7 @@ onAuthStateChanged(auth, async (user) => {
     stopAdminListener();
     stopAlumnosListener();
     stopAlarmaListener();
+    stopAlarmaPbListener();
     closeAllModals();
     btnLogin.disabled = false;
     showScreen('screen-login');
@@ -202,6 +208,7 @@ onAuthStateChanged(auth, async (user) => {
       permisoPuerta: data.permisoPuerta === true,
       permisoPorton: data.permisoPorton === true,
       permisoAlarma: data.permisoAlarma === true,
+      permisoAlarmaPb: data.permisoAlarmaPb === true,
       puedeInvitarPorton: data.puedeInvitarPorton === true
     };
 
@@ -390,6 +397,7 @@ class AlarmButton extends HoldButton {
 new DoorButton(document.getElementById('btn-puerta'));
 new DoorButton(document.getElementById('btn-porton'));
 const alarmaBtn = new AlarmButton(document.getElementById('btn-alarma'));
+const alarmaPbBtn = new AlarmButton(document.getElementById('btn-alarma-pb'), 'alarma_pb', 'alarma_pb');
 
 // Estado compartido de la alarma (Firestore: estado/alarma). Mismo molde
 // listener+unsubscribe que la lista de alumnos.
@@ -407,6 +415,22 @@ function startAlarmaListener() {
 }
 function stopAlarmaListener() {
   if (unsubAlarma) { unsubAlarma(); unsubAlarma = null; }
+}
+
+let unsubAlarmaPb = null;
+function startAlarmaPbListener() {
+  if (unsubAlarmaPb) return;
+  unsubAlarmaPb = onSnapshot(
+    doc(db, 'estado', 'alarma_pb'),
+    (snap) => {
+      const activa = snap.exists() && snap.data().activa === true;
+      alarmaPbBtn.render(activa);
+    },
+    () => { /* sin permiso o red caída: no rompemos la UI */ }
+  );
+}
+function stopAlarmaPbListener() {
+  if (unsubAlarmaPb) { unsubAlarmaPb(); unsubAlarmaPb = null; }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
