@@ -471,6 +471,7 @@ const nuLocPerms   = document.getElementById('nu-locatario-perms');
 const swPuerta     = document.getElementById('sw-puerta');
 const swPorton     = document.getElementById('sw-porton');
 const swAlarma     = document.getElementById('sw-alarma');
+const swAlarmaPb   = document.getElementById('sw-alarma-pb');
 const swInvitar    = document.getElementById('sw-invitar');
 const nuPadreGroup = document.getElementById('nu-padre-group');
 const nuPadre      = document.getElementById('nu-padre');
@@ -515,6 +516,7 @@ const edNombre    = document.getElementById('ed-nombre');
 const edPuerta    = document.getElementById('ed-puerta');
 const edPorton    = document.getElementById('ed-porton');
 const edAlarma    = document.getElementById('ed-alarma');
+const edAlarmaPb   = document.getElementById('ed-alarma-pb');
 const edInvitar   = document.getElementById('ed-invitar');
 const edRol       = document.getElementById('ed-rol');
 const edGuardar   = document.getElementById('ed-guardar');
@@ -715,7 +717,8 @@ function buildAdminCard(u) {
     chips.append(
       permChip('Puerta', !!u.permisoPuerta, editable, () => safeUpdate(u.uid, { permisoPuerta: !u.permisoPuerta })),
       permChip('Portón', !!u.permisoPorton, editable, () => safeUpdate(u.uid, { permisoPorton: !u.permisoPorton })),
-      permChip('Alarma', !!u.permisoAlarma, editable, () => safeUpdate(u.uid, { permisoAlarma: !u.permisoAlarma }))
+      permChip('Alarma', !!u.permisoAlarma, editable, () => safeUpdate(u.uid, { permisoAlarma: !u.permisoAlarma })),
+      permChip('Alarma PB', !!u.permisoAlarmaPb, editable, () => safeUpdate(u.uid, { permisoAlarmaPb: !u.permisoAlarmaPb }))
     );
     if (u.rol === 'locatario') {
       chips.append(permChip('Invitar portón', !!u.puedeInvitarPorton, editable,
@@ -791,6 +794,7 @@ function openEditar(u) {
   edPuerta.checked      = !!u.permisoPuerta;
   edPorton.checked      = !!u.permisoPorton;
   edAlarma.checked      = !!u.permisoAlarma;
+  edAlarmaPb.checked    = !!u.permisoAlarmaPb;
   edInvitar.checked     = !!u.puedeInvitarPorton;
   edRol.value           = u.rol || 'alumno';
   edGuardar.onclick = async () => {
@@ -798,6 +802,7 @@ function openEditar(u) {
       permisoPuerta:      edPuerta.checked,
       permisoPorton:      edPorton.checked,
       permisoAlarma:      edAlarma.checked,
+      permisoAlarmaPb:    edAlarmaPb.checked,
       puedeInvitarPorton: edInvitar.checked,
       rol:                edRol.value
     });
@@ -852,6 +857,7 @@ function openCrear() {
   swPuerta.checked = true;
   swPorton.checked = false;
   swAlarma.checked = false;
+  swAlarmaPb.checked = false;
   swInvitar.checked = false;
   fillRolDropdown();
   syncCrearFields();
@@ -872,17 +878,20 @@ async function crearUsuario() {
   if (!permitidos.includes(rol)) { nuError.textContent = 'No tienes permiso para crear ese rol.'; return; }
 
   // Permisos según rol
-  let permisoPuerta, permisoPorton, permisoAlarma, padreUid = null, puedeInvitar = null;
+  let permisoPuerta, permisoPorton, permisoAlarma, permisoAlarmaPb, padreUid = null, puedeInvitar = null;
   if (rol === 'locatario') {
     permisoPuerta = swPuerta.checked;
     permisoPorton = swPorton.checked;
     permisoAlarma = swAlarma.checked;
+    permisoAlarmaPb = swAlarmaPb.checked;
     puedeInvitar  = swInvitar.checked;
   } else if (rol === 'alumno') {
     permisoPuerta = true; permisoPorton = false; permisoAlarma = false;
+    permisoAlarmaPb = false;
     padreUid = nuPadre.value || null;
   } else { // admin (master/admin siempre ven todo por la excepción de la UI)
     permisoPuerta = true; permisoPorton = true; permisoAlarma = true;
+    permisoAlarmaPb = true;
   }
 
   nuCrear.disabled = true;
@@ -899,6 +908,7 @@ async function crearUsuario() {
       permisoPuerta,
       permisoPorton,
       permisoAlarma,
+      permisoAlarmaPb,
       padreUid,
       vigencia: vigVal ? dateInputToTimestamp(vigVal) : null,
       creadoPor: auth.currentUser.uid,
@@ -1032,6 +1042,7 @@ async function crearAlumno() {
       permisoPuerta: true,   // forzado
       permisoPorton,         // a elección solo si puedeInvitarPorton
       permisoAlarma: false,  // forzado
+      permisoAlarmaPb: false,  // forzado
       padreUid: sessionUser.uid,
       vigencia: vigVal ? dateInputToTimestamp(vigVal) : null,
       creadoPor: auth.currentUser.uid,
