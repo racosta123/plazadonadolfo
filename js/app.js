@@ -350,10 +350,11 @@ class DoorButton extends HoldButton {
 // Antes de escribir en Firestore, dispara el relé vía Worker; solo si confirma
 // (ok:true) se guarda el nuevo estado, para que la UI nunca quede desincronizada.
 class AlarmButton extends HoldButton {
-  constructor(el, target = 'alarma', docId = 'alarma') {
+  constructor(el, target = 'alarma', docId = 'alarma', label = 'Alarma') {
     super(el);
     this.target = target;  // acción que se envía al Worker
     this.docId  = docId;   // id del doc de estado en Firestore (estado/<docId>)
+    this.label  = label;   // etiqueta visible para los toasts
     this.activa = false;   // último estado conocido del servidor
   }
 
@@ -384,7 +385,7 @@ class AlarmButton extends HoldButton {
           actualizadoPor: auth.currentUser.uid,
           actualizadoEn: serverTimestamp()
         });
-        mostrarToast(nuevo ? 'Alarma armada' : 'Alarma desarmada');
+        mostrarToast(nuevo ? `${this.label} armada` : `${this.label} desarmada`);
       } else {
         mostrarToast('No se pudo cambiar la alarma, intenta de nuevo');
       }
@@ -396,8 +397,8 @@ class AlarmButton extends HoldButton {
 
 new DoorButton(document.getElementById('btn-puerta'));
 new DoorButton(document.getElementById('btn-porton'));
-const alarmaBtn = new AlarmButton(document.getElementById('btn-alarma'));
-const alarmaPbBtn = new AlarmButton(document.getElementById('btn-alarma-pb'), 'alarma_pb', 'alarma_pb');
+const alarmaBtn = new AlarmButton(document.getElementById('btn-alarma'), 'alarma', 'alarma', 'Alarma Planta Alta');
+const alarmaPbBtn = new AlarmButton(document.getElementById('btn-alarma-pb'), 'alarma_pb', 'alarma_pb', 'Alarma Planta Baja');
 
 // Estado compartido de la alarma (Firestore: estado/alarma). Mismo molde
 // listener+unsubscribe que la lista de alumnos.
@@ -717,7 +718,7 @@ function buildAdminCard(u) {
     chips.append(
       permChip('Puerta', !!u.permisoPuerta, editable, () => safeUpdate(u.uid, { permisoPuerta: !u.permisoPuerta })),
       permChip('Portón', !!u.permisoPorton, editable, () => safeUpdate(u.uid, { permisoPorton: !u.permisoPorton })),
-      permChip('Alarma', !!u.permisoAlarma, editable, () => safeUpdate(u.uid, { permisoAlarma: !u.permisoAlarma })),
+      permChip('Alarma PA', !!u.permisoAlarma, editable, () => safeUpdate(u.uid, { permisoAlarma: !u.permisoAlarma })),
       permChip('Alarma PB', !!u.permisoAlarmaPb, editable, () => safeUpdate(u.uid, { permisoAlarmaPb: !u.permisoAlarmaPb }))
     );
     if (u.rol === 'locatario') {
